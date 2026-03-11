@@ -1,0 +1,332 @@
+
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Admisión UTMACH - Razonamiento Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+        }
+
+        .math-block {
+            background-color: #f8fafc;
+            padding: 10px;
+            border-radius: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            color: #1e40af;
+            display: inline-block;
+            margin: 5px 0;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .question-card {
+            display: none;
+        }
+
+        .question-card.active {
+            display: block;
+        }
+
+        .timer-warning {
+            color: #dc2626;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .progress-bar {
+            transition: width 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="setup-screen" class="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-xl text-center">
+        <h1 class="text-3xl font-bold text-blue-900 mb-4">Simulador de Admisión UTMACH</h1>
+        <p class="text-gray-600 mb-6">Versión actualizada con Razonamiento Matemático Avanzado y Problemas de Edades.</p>
+        <div class="bg-blue-50 p-6 rounded-lg mb-6 text-left">
+            <h3 class="font-bold text-blue-800 mb-3">Instrucciones:</h3>
+            <ul class="space-y-2 text-blue-700 text-sm">
+                <li>• 60 preguntas de opción múltiple.</li>
+                <li>• Tiempo límite: 60 minutos (1 minuto por pregunta).</li>
+                <li>• Incluye: Edades, Ecuaciones Temporales, Geometría y Lógica.</li>
+                <li>• Las ecuaciones se presentan en bloques destacados para mayor claridad.</li>
+            </ul>
+        </div>
+        <button onclick="startExam()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-10 rounded-full transition-all transform hover:scale-105 shadow-lg">
+            Iniciar Simulación
+        </button>
+    </div>
+
+    <div id="exam-container" class="max-w-4xl mx-auto hidden">
+        <div class="sticky top-0 z-10 bg-white shadow-md p-4 rounded-xl mb-6 flex flex-wrap justify-between items-center border-b-4 border-blue-600">
+            <div class="flex items-center space-x-4">
+                <span id="question-counter" class="text-lg font-bold text-blue-600">Pregunta 1/60</span>
+                <div class="w-32 md:w-48 bg-gray-200 rounded-full h-2.5">
+                    <div id="progress-bar" class="progress-bar bg-blue-600 h-2.5 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+            <div id="timer-display" class="text-2xl font-mono font-bold text-gray-800 bg-gray-100 px-4 py-1 rounded-lg">
+                60:00
+            </div>
+        </div>
+
+        <div id="questions-wrapper" class="bg-white p-6 md:p-10 rounded-2xl shadow-lg min-h-[450px]">
+            <!-- Inyectado vía JS -->
+        </div>
+
+        <div class="mt-6 flex justify-between items-center">
+            <button id="prev-btn" onclick="prevQuestion()" class="bg-gray-200 text-gray-700 px-6 py-2 rounded-lg font-semibold hover:bg-gray-300 disabled:opacity-50">Anterior</button>
+            <div class="text-xs text-gray-400 font-medium italic">UTMACH - Sistema de Nivelación y Admisión</div>
+            <button id="next-btn" onclick="nextQuestion()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700">Siguiente</button>
+            <button id="finish-btn" onclick="confirmFinish()" class="hidden bg-green-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-green-700">Finalizar</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="max-w-2xl mx-auto hidden bg-white p-8 rounded-2xl shadow-xl text-center border-t-8 border-blue-600">
+        <h2 class="text-4xl font-bold text-blue-900 mb-2">Resultados</h2>
+        <div id="score-circle" class="w-40 h-40 rounded-full border-8 border-blue-600 flex flex-col items-center justify-center mx-auto my-6 bg-blue-50">
+            <span id="final-score" class="text-4xl font-bold text-blue-700">0/60</span>
+            <span class="text-xs font-bold text-blue-500 uppercase tracking-widest">Puntos</span>
+        </div>
+        <p id="performance-msg" class="text-xl text-gray-700 mb-8 font-medium"></p>
+        <div class="grid grid-cols-2 gap-4 mb-8">
+            <div class="p-4 bg-green-100 rounded-xl border border-green-200"><p class="text-sm text-green-600 font-bold uppercase">Aciertos</p><p id="correct-count" class="text-3xl font-black text-green-700">0</p></div>
+            <div class="p-4 bg-red-100 rounded-xl border border-red-200"><p class="text-sm text-red-600 font-bold uppercase">Errores</p><p id="incorrect-count" class="text-3xl font-black text-red-700">0</p></div>
+        </div>
+        <button onclick="location.reload()" class="bg-blue-600 text-white px-10 py-3 rounded-full font-bold hover:bg-blue-700 shadow-md">Reiniciar Simulador</button>
+    </div>
+
+    <script>
+        const questions = [
+            // EDADES (RAZONAMIENTO MATEMÁTICO)
+            { q: "Dentro de 10 años, la edad de Pedro será el doble de la edad que tenía hace 5 años. ¿Cuál es su edad actual?", a: ["20 años", "15 años", "25 años", "30 años"], c: 0 },
+            { q: "La edad de un padre es el triple de la de su hijo. Hace 10 años era el quíntuple. ¿Qué edad tiene el padre actualmente?", a: ["60 años", "45 años", "50 años", "55 años"], c: 0 },
+            { q: "Si al doble de mi edad se le quitan 17 años, se tendría lo que me falta para tener 100 años. ¿Qué edad tengo?", a: ["39 años", "41 años", "35 años", "45 años"], c: 0 },
+            { q: "Juan tiene 24 años. Su edad es el doble de la edad que tenía Pedro cuando Juan tenía la edad que ahora tiene Pedro. ¿Cuántos años tiene Pedro?", a: ["18 años", "16 años", "20 años", "12 años"], c: 0 },
+            { q: "Si hace 8 años la edad de Ana era la raíz cuadrada de la edad que tendrá dentro de 4 años, ¿cuántos años tiene Ana?", a: ["12 años", "10 años", "14 años", "16 años"], c: 0 },
+
+            // ECUACIONES CON DÍAS Y TIEMPO
+            { q: "Si el ayer del pasado mañana del mañana de ayer es viernes, ¿qué día será el mañana de ayer de pasado mañana?", a: ["Sábado", "Domingo", "Viernes", "Lunes"], c: 0 },
+            { q: "Un caracol sube por un poste de 10 metros. Durante el día sube 3 metros y por la noche resbala 2 metros. ¿En cuántos días llegará a la cima?", a: ["8 días", "10 días", "7 días", "9 días"], c: 0 },
+            { q: "¿Qué hora es si el tiempo transcurrido del día es la tercera parte del tiempo que falta por transcurrir?", a: ["06:00 AM", "08:00 AM", "04:00 AM", "09:00 AM"], c: 0 },
+            { q: "Si el anteayer del mañana de pasado mañana es martes, ¿qué día fue el ayer del ayer de anteayer?", a: ["Miércoles", "Martes", "Lunes", "Jueves"], c: 0 },
+            { q: "Faltan para las 8:00 AM la mitad de los minutos que pasaron desde las 7:00 AM. ¿Qué hora es?", a: ["07:40 AM", "07:30 AM", "07:50 AM", "07:20 AM"], c: 0 },
+
+            // GEOMETRÍA PLANA Y VOLÚMENES (CON ECUACIONES VISIBLES)
+            { q: "Determine el volumen de una esfera si su área superficial está dada por la ecuación: <br><div class='math-block'>A = 36π cm²</div>", a: ["36π cm³", "18π cm³", "72π cm³", "12π cm³"], c: 0 },
+            { q: "Un cilindro tiene un radio base 'r' y una altura 'h = 2r'. Si r = 3 cm, ¿cuál es su volumen total?", a: ["54π cm³", "18π cm³", "27π cm³", "36π cm³"], c: 0 },
+            { q: "¿Cuál es el área de un sector circular cuyo ángulo central es 60° y el radio es 6 cm?", a: ["6π cm²", "12π cm²", "3π cm²", "36π cm²"], c: 0 },
+            { q: "Si la diagonal de un cuadrado mide <div class='math-block'>d = 8√2 cm</div> ¿cuál es el perímetro del cuadrado?", a: ["32 cm", "16 cm", "64 cm", "24 cm"], c: 0 },
+            { q: "Un tanque cilíndrico de 2m de diámetro y 5m de alto está lleno al 50%. ¿Cuántos litros de agua contiene aprox? (π≈3.14)", a: ["7850 litros", "15700 litros", "3140 litros", "5000 litros"], c: 0 },
+
+            // RAZONES Y TRIGONOMETRÍA
+            { q: "Si <div class='math-block'>Sen(θ) = 3/5</div> y θ está en el primer cuadrante, ¿cuál es el valor de Tan(θ)?", a: ["3/4", "4/3", "4/5", "3/3"], c: 0 },
+            { q: "Teoría: ¿En qué cuadrantes la función Coseno es siempre negativa?", a: ["II y III", "I y IV", "II y IV", "III y IV"], c: 0 },
+            { q: "¿Cuál es el valor de la expresión: <div class='math-block'>E = Sen²(30°) + Cos²(30°)</div>?", a: ["1", "0.5", "√3/2", "0"], c: 0 },
+            { q: "En un triángulo obtusángulo, ¿cuántos ángulos internos pueden ser mayores a 90°?", a: ["Exactamente uno", "Dos", "Ninguno", "Tres"], c: 0 },
+            { q: "¿Cuál es el equivalente de 270° en radianes?", a: ["3π/2", "π/2", "2π", "π"], c: 0 },
+
+            // PORCENTAJES Y REGLAS DE TRES
+            { q: "Un comerciante aumenta el precio de un producto en un 20% y luego le hace un descuento del 20%. ¿Qué sucedió con el precio original?", a: ["Disminuyó 4%", "No varió", "Aumentó 4%", "Disminuyó 2%"], c: 0 },
+            { q: "Regla de Tres Compuesta: 10 máquinas fabrican 5000 piezas en 8 horas. ¿Cuántas máquinas se necesitan para fabricar 3000 piezas en 4 horas?", a: ["12 máquinas", "8 máquinas", "10 máquinas", "15 máquinas"], c: 0 },
+            { q: "Si el 20% del 30% de un número es 12, ¿cuál es el número?", a: ["200", "150", "400", "300"], c: 0 },
+            { q: "En una mezcla de 60 litros de alcohol y agua, el 25% es alcohol. ¿Cuántos litros de alcohol puro se deben añadir para que la mezcla sea al 40%?", a: ["15 litros", "10 litros", "20 litros", "5 litros"], c: 0 },
+            { q: "Si 5 obreros hacen una obra en 15 días, ¿cuántos obreros adicionales se necesitan para terminarla en 3 días?", a: ["20 obreros", "25 obreros", "15 obreros", "10 obreros"], c: 0 },
+
+            // SERIES Y LOGICA
+            { q: "Serie Espejo Avanzada: 14 (41), 25 (52), 36 (?). ¿Qué número sigue?", a: ["63", "36", "47", "69"], c: 0 },
+            { q: "Serie Cuadrática: 2, 5, 10, 17, 26, ... ¿Qué número ocupa la posición 10?", a: ["101", "82", "122", "97"], c: 0 },
+            { q: "Serie Alternada: 100, 2, 50, 4, 25, 8, ... ¿Qué número sigue?", a: ["12.5", "16", "10", "5"], c: 0 },
+            { q: "Serie Cúbica con Desplazamiento: 7, 26, 63, 124, ... ¿Cuál sigue?", a: ["215", "216", "217", "214"], c: 0 },
+            { q: "¿Qué letra sigue en la serie lógica: U, D, T, C, C, S, S, ...?", a: ["O", "N", "D", "P"], c: 0 },
+
+            // COMBINATORIA Y PROBABILIDAD
+            { q: "¿De cuántas maneras se pueden elegir un presidente y un secretario de un grupo de 10 personas?", a: ["90", "100", "45", "19"], c: 0 },
+            { q: "¿Cuántos números de 3 cifras diferentes se pueden formar con los dígitos 1, 2, 3, 4, 5?", a: ["60", "125", "120", "20"], c: 0 },
+            { q: "Se lanza un par de dados. ¿Cuál es la probabilidad de que la suma sea 7?", a: ["1/6", "1/12", "1/36", "5/36"], c: 0 },
+            { q: "En una baraja de 52 cartas, ¿cuál es la probabilidad de extraer un 'As' o una 'K'?", a: ["2/13", "1/13", "4/52", "8/13"], c: 0 },
+            { q: "Si se tienen 5 camisas, 3 pantalones y 2 pares de zapatos. ¿De cuántas formas diferentes puede vestirse una persona?", a: ["30", "10", "15", "60"], c: 0 },
+
+            // MÁS GEOMETRÍA Y ÁREAS SOMBREADAS
+            { q: "Si el radio de un círculo aumenta en 50%, ¿en qué porcentaje aumenta su área?", a: ["125%", "100%", "50%", "225%"], c: 0 },
+            { q: "El área de un triángulo equilátero de lado 4 cm es:", a: ["4√3 cm²", "8√3 cm²", "16√3 cm²", "4 cm²"], c: 0 },
+            { q: "¿Cuántas diagonales se pueden trazar desde un solo vértice en un octágono?", a: ["5", "8", "6", "7"], c: 0 },
+            { q: "¿Cuál es el volumen de un cubo cuya diagonal de una cara mide <div class='math-block'>4√2 cm</div>?", a: ["64 cm³", "16 cm³", "32 cm³", "128 cm³"], c: 0 },
+            { q: "Teoría: El punto donde se cortan las tres medianas de un triángulo se llama:", a: ["Baricentro", "Incentro", "Ortocentro", "Circuncentro"], c: 0 },
+
+            // RAZONAMIENTO LÓGICO PURA
+            { q: "Si subo una escalera de 2 en 2 doy 10 pasos más que subiendo de 3 en 3. ¿Cuántos escalones tiene la escalera?", a: ["60", "30", "40", "50"], c: 0 },
+            { q: "Pablito tiene tantos hermanos como hermanas, pero su hermana tiene el doble de hermanos que de hermanas. ¿Cuántos hijos son en total?", a: ["7", "5", "6", "8"], c: 0 },
+            { q: "Si 3 gatos cazan 3 ratones en 3 minutos. ¿En cuánto tiempo 10 gatos cazarán 10 ratones?", a: ["3 minutos", "10 minutos", "30 minutos", "1 minuto"], c: 0 },
+            { q: "En un árbol hay 7 pájaros. Un cazador dispara y mata a uno. ¿Cuántos quedan?", a: ["Ninguno", "6", "1", "5"], c: 0 },
+            { q: "Un pastor tiene 15 ovejas y se le mueren todas menos 9. ¿Cuántas le quedan?", a: ["9", "6", "0", "15"], c: 0 },
+
+            // ECUACIONES DE NIVEL
+            { q: "Resolver para x: <div class='math-block'>2(x - 3) = 4(x + 1)</div>", a: ["-5", "5", "2", "-2"], c: 0 },
+            { q: "La suma de tres números consecutivos es 72. ¿Cuál es el número mayor?", a: ["25", "23", "24", "26"], c: 0 },
+            { q: "Un número excede a otro en 12. Si la suma de ambos es 48, ¿cuál es el número menor?", a: ["18", "30", "20", "15"], c: 0 },
+            { q: "Si <div class='math-block'>x + y = 10</div> y <div class='math-block'>x - y = 4</div>, ¿cuál es el valor de <div class='math-block'>x² - y²</div>?", a: ["40", "14", "6", "100"], c: 0 },
+            { q: "La suma de dos números es 20 y su producto es 96. ¿Cuáles son los números?", a: ["12 y 8", "10 y 10", "15 y 5", "14 y 6"], c: 0 },
+
+            // FINAL MIX
+            { q: "¿Cuál es el 10% del 20% de 500?", a: ["10", "20", "5", "50"], c: 0 },
+            { q: "Si un polígono tiene 20 diagonales en total, ¿cuántos lados tiene?", a: ["8", "10", "12", "6"], c: 0 },
+            { q: "Un reloj se atrasa 2 minutos cada hora. ¿Al cabo de cuánto tiempo marcará la hora exacta nuevamente?", a: ["15 días", "12 días", "30 días", "24 horas"], c: 0 },
+            { q: "¿Cuántos triángulos hay en un pentágono trazando todas las diagonales desde un vértice?", a: ["3", "5", "2", "4"], c: 0 },
+            { q: "Si compro 3 manzanas por $2 y vendo 2 manzanas por $3. ¿Cuántas manzanas debo vender para ganar $10?", a: ["8 manzanas", "12 manzanas", "10 manzanas", "6 manzanas"], c: 0 },
+            { q: "¿Qué número sigue en: 1, 1, 2, 3, 5, 8, ...?", a: ["13", "11", "12", "10"], c: 0 },
+            { q: "¿Cuál es el área lateral de un cilindro si el radio es 2 y la altura es 5?", a: ["20π", "10π", "40π", "50π"], c: 0 },
+            { q: "Un ángulo de 360° se conoce como:", a: ["Perigonal o Completo", "Llano", "Nulo", "Cóncavo"], c: 0 },
+            { q: "Si <div class='math-block'>f(x) = 2x - 3</div>, ¿cuánto vale <div class='math-block'>f(f(2))</div>?", a: ["-1", "1", "0", "2"], c: 0 },
+            { q: "¿Cuál es la probabilidad de que al nacer 3 bebés, los 3 sean varones?", a: ["1/8", "1/2", "1/4", "1/6"], c: 0 }
+        ];
+
+        let currentQuestion = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let timeLeft = 3600;
+        let timerInterval;
+
+        function startExam() {
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('exam-container').classList.remove('hidden');
+            renderQuestions();
+            startTimer();
+            updateProgress();
+        }
+
+        function renderQuestions() {
+            const wrapper = document.getElementById('questions-wrapper');
+            questions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = `question-card ${index === 0 ? 'active' : ''}`;
+                card.id = `q-card-${index}`;
+
+                const options = [...q.a];
+                const correctAnswerText = options[0];
+                const shuffledOptions = options.sort(() => Math.random() - 0.5);
+
+                let optionsHtml = '';
+                shuffledOptions.forEach((opt) => {
+                    optionsHtml += `
+                        <label class="flex items-center p-4 border-2 border-gray-100 rounded-xl mb-4 cursor-pointer hover:bg-blue-50 transition-all hover:border-blue-200">
+                            <input type="radio" name="q${index}" value="${opt}" class="w-5 h-5 text-blue-600 focus:ring-blue-500" onchange="saveAnswer(${index}, '${opt}')" ${userAnswers[index] === opt ? 'checked' : ''}>
+                            <span class="ml-4 text-gray-700 font-semibold text-base md:text-lg">${opt}</span>
+                        </label>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="mb-2 text-blue-500 font-bold uppercase tracking-widest text-xs">Desafío UTMACH</div>
+                    <h3 class="text-xl md:text-2xl font-bold text-gray-800 mb-8 leading-tight">${q.q}</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${optionsHtml}
+                    </div>
+                `;
+                wrapper.appendChild(card);
+            });
+        }
+
+        function saveAnswer(index, value) {
+            userAnswers[index] = value;
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const answered = userAnswers.filter(a => a !== null).length;
+            const percentage = (answered / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+            document.getElementById('question-counter').innerText = `Pregunta ${currentQuestion + 1}/60`;
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                document.getElementById(`q-card-${currentQuestion}`).classList.remove('active');
+                currentQuestion++;
+                document.getElementById(`q-card-${currentQuestion}`).classList.add('active');
+                updateProgress();
+                
+                if (currentQuestion === questions.length - 1) {
+                    document.getElementById('next-btn').classList.add('hidden');
+                    document.getElementById('finish-btn').classList.remove('hidden');
+                }
+                document.getElementById('prev-btn').disabled = false;
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                document.getElementById(`q-card-${currentQuestion}`).classList.remove('active');
+                currentQuestion--;
+                document.getElementById(`q-card-${currentQuestion}`).classList.add('active');
+                updateProgress();
+
+                document.getElementById('next-btn').classList.remove('hidden');
+                document.getElementById('finish-btn').classList.add('hidden');
+                
+                if (currentQuestion === 0) {
+                    document.getElementById('prev-btn').disabled = true;
+                }
+            }
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                const timerElem = document.getElementById('timer-display');
+                timerElem.innerText = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+                if (timeLeft <= 300) timerElem.classList.add('timer-warning');
+                if (timeLeft <= 0) showResults();
+            }, 1000);
+        }
+
+        function confirmFinish() {
+            const answered = userAnswers.filter(a => a !== null).length;
+            if (answered < 60) {
+                if(confirm(`Has respondido ${answered} de 60 preguntas. ¿Deseas finalizar de todas formas?`)) {
+                    showResults();
+                }
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            clearInterval(timerInterval);
+            document.getElementById('exam-container').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            let correct = 0;
+            questions.forEach((q, index) => {
+                if (userAnswers[index] === q.a[0]) correct++;
+            });
+
+            document.getElementById('final-score').innerText = `${correct}/60`;
+            document.getElementById('correct-count').innerText = correct;
+            document.getElementById('incorrect-count').innerText = questions.length - correct;
+
+            const percentage = (correct / questions.length) * 100;
+            let msg = "";
+            if (percentage >= 90) msg = "¡Excelente! Nivel Ingeniero. Estás más que listo.";
+            else if (percentage >= 70) msg = "Muy bien. Tienes altas probabilidades de ingresar.";
+            else if (percentage >= 50) msg = "Aprobado, pero debes reforzar ecuaciones y geometría.";
+            else msg = "Sigue practicando. El razonamiento es una habilidad que se entrena.";
+
+            document.getElementById('performance-msg').innerText = msg;
+            window.scrollTo(0, 0);
+        }
+    </script>
+</body>
+</html>
